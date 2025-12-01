@@ -2,32 +2,38 @@
 
 layout(location = 0) in vec3 fragNormal;
 layout(location = 1) in vec3 fragPos;
+layout(location = 2) in vec2 fragUV;
 
 layout(location = 0) out vec4 outColor;
+layout(binding = 1) uniform sampler2D atlas;
 
-// Light properties (you can make these uniforms for more flexibility)
-const vec3 lightPos = vec3(5.0, 5.0, 5.0);
-const vec3 lightColor = vec3(1.0, 1.0, 1.0);
-const vec3 baseColor = vec3(1.0, 0.0, 0.0); // red
-const float ambientStrength = 0.1;
+// Hemisphere lighting colors
+const vec3 skyColor = vec3(0.6, 0.7, 0.9);     // light from above
+const vec3 groundColor = vec3(0.3, 0.25, 0.2); // reflected light from below
+
+layout(binding = 0) uniform CameraUBO {
+    mat4 view;
+    mat4 proj;
+    vec3 cameraPos;
+} camera;
 
 void main()
 {
-    // Normalize the normal
+    // Normalize normal
     vec3 normal = normalize(fragNormal);
 
-    // Calculate light direction
-    vec3 lightDir = normalize(lightPos - fragPos);
+    // Dot with “up” to get top-facing weight
+    float diff = normal.y * 0.5 + 0.5; // remap from [-1,1] to [0,1]
 
-    // Lambertian reflectance (diffuse)
-    float diff = max(dot(normal, lightDir), 0.0);
-    vec3 diffuse = diff * lightColor;
+    // Hemisphere light: mix between ground and sky color
+    vec3 hemiLight = mix(groundColor, skyColor, diff);
 
-    // Ambient lighting
-    vec3 ambient = ambientStrength * lightColor;
+    // Apply texture
+    vec3 texColor = texture(atlas, fragUV).rgb;
+    vec3 color = texColor * hemiLight;
 
-    // Combine lighting
-    vec3 result = (ambient + diffuse) * baseColor;
+    // Clamp to avoid over-bright pixels
+    color = clamp(color, 0.0, 1.0);
 
-    outColor = vec4(result, 1.0);
+    outColor = vec4(color, 1.0);
 }

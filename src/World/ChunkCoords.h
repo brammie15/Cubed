@@ -10,7 +10,17 @@ struct ChunkCoords {
     bool operator==(const ChunkCoords& other) const {
         return x == other.x && y == other.y && z == other.z;
     }
+
+    ChunkCoords operator+(const ChunkCoords& chunk_coords) const;
 };
+
+inline ChunkCoords ChunkCoords::operator+(const ChunkCoords& chunk_coords) const {
+    return ChunkCoords{
+        x + chunk_coords.x,
+        y + chunk_coords.y,
+        z + chunk_coords.z
+    };
+}
 
 struct ChunkCoordsHash {
     size_t operator()(const ChunkCoords& c) const noexcept {

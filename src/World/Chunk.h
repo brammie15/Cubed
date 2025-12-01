@@ -3,6 +3,7 @@
 #include <memory>
 #include <vector>
 
+#include "ChunkCoords.h"
 #include "Resources/Buffer.h"
 #include "Resources/Vertex3D.h"
 
@@ -13,6 +14,10 @@ struct ChunkGPU
     std::unique_ptr<Buffer> vertexBuffer{};
     std::unique_ptr<Buffer> indexBuffer{};
     uint32_t indexCount{};
+
+    VkFence fence = VK_NULL_HANDLE; // fence for last copy/render
+    size_t vertexCapacity = 0;
+    size_t indexCapacity  = 0;
 };
 
 struct Chunk
@@ -26,6 +31,8 @@ struct Chunk
 
     // GPU data
     ChunkGPU gpu{};
+
+    ChunkCoords coords{};   // <== ADD THIS
 };
 
 #endif //CHUNK_H

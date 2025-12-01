@@ -9,7 +9,7 @@ App::App() {
     m_mainScene = std::make_unique<Scene>(m_device, m_renderer);
     m_mainScene->Init();
 
-    m_forwardPass = std::make_unique<ForwardPass>(m_device, m_renderer.getSwapchain());
+    m_forwardPass = std::make_unique<ForwardPass>(m_device, m_renderer.getSwapchain(), m_mainScene.get());
 
 
     m_renderer.SetResizeCallback([&] (const VkExtent2D newSize) {
@@ -27,6 +27,14 @@ void App::Run() {
 
         m_window.PollInput();
 
+        if (m_window.isKeyPressed(GLFW_KEY_GRAVE_ACCENT)) {
+            if (m_window.isCursorLocked()) {
+                m_window.UnlockCursor();
+            } else {
+                m_window.LockCursor();
+            }
+        }
+
         m_mainScene->Update(DeltaTime::GetInstance().GetDeltaTime());
 
         if (const auto commandBuffer = m_renderer.BeginFrame()) {
@@ -40,8 +48,7 @@ void App::Run() {
             };
 
 
-            m_renderer.beginSwapChainRenderPass(commandBuffer);
-            {
+            m_renderer.beginSwapChainRenderPass(commandBuffer); {
                 m_forwardPass->Record(frameContext);
             }
             m_renderer.endSwapChainRenderPass(commandBuffer);

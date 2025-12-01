@@ -2,12 +2,14 @@
 #define SCENE_H
 #include "VoxelWorld.h"
 #include "Rendering/Renderer.h"
+#include "Resources/HDRI.h"
 #include "Utils/Camera.h"
 
 class Scene
 {
 public:
     explicit Scene(Device& device, Renderer& renderer);
+    ~Scene();
 
     void Init();
     void Update(float dt);
@@ -26,6 +28,8 @@ private:
         glm::vec3{0.0f, -1.0f, 0.0f}     // look direction (down)
     };
     std::unique_ptr<VoxelWorld> voxelWorld;
+
+    std::unique_ptr<HDRI> m_hdri;
 };
 
 #endif //SCENE_H

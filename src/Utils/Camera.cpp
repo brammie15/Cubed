@@ -150,6 +150,24 @@ void Camera::Update(float deltaTime) {
     }
 #pragma endregion
 
+    static bool leftButtonWasPressed = false;
+    const bool leftButtonIsPressed = glfwGetMouseButton(Window::gWindow, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
+
+    if (leftButtonIsPressed && !leftButtonWasPressed) {
+        OnLeftClick.Invoke(this);
+    }
+
+    leftButtonWasPressed = leftButtonIsPressed;
+
+    static bool rightButtonWasPressed = false;
+    const bool rightButtonIsPressed = glfwGetMouseButton(Window::gWindow, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS;
+
+    if (rightButtonIsPressed && !rightButtonWasPressed) {
+        OnRightClick.Invoke(this);
+    }
+
+    rightButtonWasPressed = rightButtonIsPressed;
+
     CalculateProjectionMatrix();
     CalculateViewMatrix();
 }

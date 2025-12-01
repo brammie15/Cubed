@@ -10,16 +10,19 @@
 #include "Rendering/Pipeline.h"
 #include "Resources/Buffer.h"
 #include "Utils/DebugLabel.h"
+#include "Utils/ResourceManager.h"
 
-ForwardPass::ForwardPass(Device& deviceRef, Swapchain& swapchain): m_device{deviceRef}, m_uniformBuffer{deviceRef}, m_swapchain{swapchain} {
+ForwardPass::ForwardPass(Device& deviceRef, Swapchain& swapchain, Scene* scene): m_device{deviceRef}, m_uniformBuffer{deviceRef}, m_swapchain{swapchain} {
     m_descriptorPool = DescriptorPool::Builder(m_device)
             .SetName("BlitPass Descriptor Pool")
             .setMaxSets(Swapchain::MAX_FRAMES_IN_FLIGHT * 2)
             .addPoolSize(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, Swapchain::MAX_FRAMES_IN_FLIGHT * 3)
+            .addPoolSize(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, Swapchain::MAX_FRAMES_IN_FLIGHT * 2)
             .build();
 
     m_descriptorSetLayout = DescriptorSetLayout::Builder(m_device)
-            .addBinding(0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT) //exposure ubo
+            .addBinding(0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT) // Uniform buffer binding
+            .addBinding(1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT)
             .build();
 
     const std::array<VkDescriptorSetLayout, 1> descriptorSetLayouts = {
@@ -78,8 +81,11 @@ ForwardPass::ForwardPass(Device& deviceRef, Swapchain& swapchain): m_device{devi
 
         auto bufferInfo = m_uniformBuffer.getDescriptorBufferInfo(i);
 
+        auto descripinfo = scene->GetVoxelWorld()->m_atlasTexture->descriptorInfo();
+
         DescriptorWriter(*m_descriptorSetLayout, *m_descriptorPool)
                 .writeBuffer(0, &bufferInfo)
+                .writeImage(1, &descripinfo)
                 .build(m_descriptorSets[i]);
     }
 }
@@ -96,14 +102,11 @@ void ForwardPass::Record(const FrameContext& context) {
     const uint32_t imageIndex = context.frameIndex;
     const auto commandBuffer = context.commandBuffer;
 
-    const Image& colorImage = m_swapchain.GetImage(static_cast<int>(imageIndex));
-    const Image& depthImage = m_swapchain.GetDepthImage(static_cast<int>(imageIndex));
-
-    // Update camera UBO
     UniformBufferData ubo{};
     ubo.view = context.camera.GetViewMatrix();
     ubo.proj = context.camera.GetProjectionMatrix();
     ubo.proj[1][1] *= -1;
+    ubo.cameraPos = context.camera.GetPosition();
 
     m_uniformBuffer.update(imageIndex, ubo);
 
@@ -137,7 +140,7 @@ void ForwardPass::Record(const FrameContext& context) {
         vkCmdPushConstants(
             commandBuffer,
             m_pipelineLayout,
-            VK_SHADER_STAGE_VERTEX_BIT,
+            VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
             0,
             sizeof(glm::mat4),
             &model

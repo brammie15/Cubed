@@ -8,10 +8,12 @@ layout(location = 4) in vec4 inColor;
 
 layout(location = 0) out vec3 fragNormal;
 layout(location = 1) out vec3 fragPos;
+layout(location = 2) out vec2 fragUV;
 
 layout(binding = 0) uniform CameraUBO {
     mat4 view;
     mat4 proj;
+    vec3 cameraPos; // camera world position for specular
 } camera;
 
 layout(push_constant) uniform PushConstants {
@@ -20,7 +22,15 @@ layout(push_constant) uniform PushConstants {
 
 void main()
 {
-    gl_Position = camera.proj * camera.view * pushConstants.model * vec4(inPos, 1.0);
-    fragPos = vec3(vec4(inPos, 1.0));
-    fragNormal = inNormal;
+    // Transform vertex position to world space
+    vec4 worldPos = pushConstants.model * vec4(inPos, 1.0);
+    fragPos = worldPos.xyz;
+
+    // Transform normal correctly
+    mat3 normalMatrix = transpose(inverse(mat3(pushConstants.model)));
+    fragNormal = normalize(normalMatrix * inNormal);
+
+    fragUV = inTexCoord;
+
+    gl_Position = camera.proj * camera.view * worldPos;
 }

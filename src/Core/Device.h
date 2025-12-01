@@ -88,6 +88,11 @@ public:
     void TransitionImageLayout(VkImage image, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, uint32_t mipLevels);
     void copyBufferToImage(VkBuffer buffer, VkImage image, uint32_t width, uint32_t height);
 
+    VkFence CreateFence(VkFenceCreateFlags flags = 0, bool signaled = false) const;
+    bool IsFenceSignaled(VkFence fence);
+    void DestroyFence(VkFence fence);
+    void submitCopyBuffer(Buffer* src, Buffer* dst, size_t size, VkFence fence);
+
 private:
     void CreateInstance();
     void SetupDebugMessenger();

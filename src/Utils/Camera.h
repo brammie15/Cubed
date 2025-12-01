@@ -3,6 +3,8 @@
 
 #include <glm/glm.hpp>
 
+#include "Event.h"
+
 
 class Camera {
 public:
@@ -87,7 +89,8 @@ public:
         float _pad0; // padding to align next vec3
     };
 
-
+    Event<Camera*> OnLeftClick;
+    Event<Camera*> OnRightClick;
     explicit Camera(const glm::vec3& position, const glm::vec3& up);
     void Update(float deltaTime);
 

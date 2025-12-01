@@ -29,10 +29,12 @@ set(SRC_FILES
     src/Resources/Image/ImageView.h src/Resources/Image/ImageView.cpp
     src/Resources/Image/Sampler.h src/Resources/Image/Sampler.cpp
     src/Resources/UniformBuffer.h src/Resources/UniformBuffer.cpp
+    src/Resources/HDRI.h src/Resources/HDRI.cpp
 
     src/Utils/DebugLabel.h src/Utils/DebugLabel.cpp
     src/Utils/DeltaTime.h src/Utils/DeltaTime.cpp
     src/Utils/Camera.h src/Utils/Camera.cpp
+    src/Utils/ResourceManager.h src/Utils/ResourceManager.cpp
 
     src/World/Scene.h src/World/Scene.cpp
     src/World/Chunk.h src/World/Chunk.cpp

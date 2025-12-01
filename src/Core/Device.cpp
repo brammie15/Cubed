@@ -13,6 +13,7 @@
 
 #include "Resources/Buffer.h"
 #include "Utils/DebugLabel.h"
+#include "Utils/ResourceManager.h"
 // #include "Utils/ResourceManager.h"
 
 namespace vov {
@@ -70,7 +71,7 @@ Device::Device(Window& window): m_window(window) {
 
 Device::~Device() {
     //TODO: ask if this can be made better
-    // ResourceManager::GetInstance().Clear();
+    ResourceManager::GetInstance().Clear();
 
 
     vmaDestroyAllocator(m_allocator); //Thanks thalia <3
@@ -271,6 +272,67 @@ void Device::copyBufferToImage(VkBuffer buffer, VkImage image, uint32_t width, u
     );
 
     endSingleTimeCommands(commandBuffer);
+}
+
+VkFence Device::CreateFence(VkFenceCreateFlags flags, bool signaled) const {
+    VkFenceCreateInfo fenceInfo{};
+    fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+    fenceInfo.flags = signaled ? VK_FENCE_CREATE_SIGNALED_BIT : 0;
+
+    VkFence fence;
+    if (vkCreateFence(m_device, &fenceInfo, nullptr, &fence) != VK_SUCCESS) {
+        throw std::runtime_error("Failed to create fence!");
+    }
+    return fence;
+}
+
+bool Device::IsFenceSignaled(VkFence fence) {
+    const VkResult result = vkGetFenceStatus(m_device, fence);
+    return result == VK_SUCCESS;
+}
+
+void Device::DestroyFence(VkFence fence) {
+    vkDestroyFence(m_device, fence, nullptr);
+}
+
+void Device::submitCopyBuffer(Buffer* src, Buffer* dst, size_t size, VkFence fence) {
+    // Create a temporary command buffer
+    VkCommandBufferAllocateInfo allocInfo{};
+    allocInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+    allocInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+    allocInfo.commandPool = m_commandPool; // your graphics or transfer pool
+    allocInfo.commandBufferCount = 1;
+
+    VkCommandBuffer cmd;
+    vkAllocateCommandBuffers(m_device, &allocInfo, &cmd);
+
+    // Begin command buffer
+    VkCommandBufferBeginInfo beginInfo{};
+    beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+    beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+
+    vkBeginCommandBuffer(cmd, &beginInfo);
+
+    VkBufferCopy copyRegion{};
+    copyRegion.srcOffset = 0;
+    copyRegion.dstOffset = 0;
+    copyRegion.size = size;
+
+    vkCmdCopyBuffer(cmd, src->getBuffer(), dst->getBuffer(), 1, &copyRegion);
+
+    vkEndCommandBuffer(cmd);
+
+    // Submit
+    VkSubmitInfo submitInfo{};
+    submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+    submitInfo.commandBufferCount = 1;
+    submitInfo.pCommandBuffers = &cmd;
+
+    if (vkQueueSubmit(m_graphicsQueue, 1, &submitInfo, fence) != VK_SUCCESS) {
+        throw std::runtime_error("Failed to submit copy buffer!");
+    }
+
+    vkFreeCommandBuffers(m_device, m_commandPool, 1, &cmd);
 }
 
 void Device::CreateInstance() {

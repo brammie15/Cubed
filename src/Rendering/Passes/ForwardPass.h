@@ -15,7 +15,7 @@
 
 class ForwardPass final {
 public:
-    explicit ForwardPass(Device& deviceRef, Swapchain& swapchain);
+    explicit ForwardPass(Device& deviceRef, Swapchain& swapchain, Scene* scene);
 
     ~ForwardPass();
 
@@ -27,6 +27,7 @@ public:
     struct alignas(16) UniformBufferData {
         glm::mat4 view;
         glm::mat4 proj;
+        glm::vec3 cameraPos;
     };
 
     struct PushConstant {
